@@ -18,8 +18,8 @@ create table if not exists public.photos (
   byte_size bigint,
   width integer,
   height integer,
-  r2_key text not null,
-  r2_public_url text not null,
+  preview_key text not null,
+  preview_url text not null,
   drive_file_id text,
   drive_folder_id text,
   status text not null default 'published' check (status in ('published','hidden','deleted')),
@@ -72,6 +72,10 @@ alter table public.events enable row level security;
 alter table public.photos enable row level security;
 alter table public.photo_reactions enable row level security;
 alter table public.photo_reports enable row level security;
+
+drop policy if exists "published photos are public" on public.photos;
+drop policy if exists "events are public" on public.events;
+drop policy if exists "published reaction reads are public" on public.photo_reactions;
 
 create policy "published photos are public" on public.photos
   for select using (status = 'published');

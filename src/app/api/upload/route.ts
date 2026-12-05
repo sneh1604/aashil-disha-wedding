@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { createServerSupabase } from '@/lib/supabase';
-import { uploadToDrive, uploadToR2 } from '@/lib/storage';
+import { resolveDriveFolderId, uploadPreview, uploadToDrive } from '@/lib/storage';
 
 const schema = z.object({
   uploader_name: z.string().trim().max(80).optional(),
@@ -40,27 +40,38 @@ export async function POST(request: NextRequest) {
       }
 
       const source = Buffer.from(await file.arrayBuffer());
-      let metadata: Awaited<ReturnType<typeof sharp>> extends never ? never : import('sharp').Metadata;
+      let width: number | null = null;
+      let height: number | null = null;
       let webp: Buffer;
+      const looksHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
 
       try {
         const transformer = sharp(source, { failOn: 'none' }).rotate();
-        metadata = await transformer.metadata();
+        const metadata = await transformer.metadata();
+        width = metadata.width || null;
+        height = metadata.height || null;
         webp = await transformer
           .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
           .webp({ quality: 82 })
           .toBuffer();
       } catch {
-        return NextResponse.json({ error: `${file.name} could not be read as an image.` }, { status: 415 });
+        if (!looksHeic) {
+          return NextResponse.json({ error: `${file.name} could not be read as an image.` }, { status: 415 });
+        }
+
+        const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1066" viewBox="0 0 1600 1066"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8e5e8"/><stop offset="1" stop-color="#cda55a"/></linearGradient></defs><rect width="1600" height="1066" fill="url(#g)"/><rect x="160" y="160" width="1280" height="746" rx="34" fill="#ffffff" fill-opacity="0.85"/><text x="800" y="500" text-anchor="middle" font-family="Arial" font-size="64" fill="#5a2d3c">HEIC Upload Saved</text><text x="800" y="580" text-anchor="middle" font-family="Arial" font-size="34" fill="#7b5a66">Preview unavailable for this file on current host</text></svg>`;
+        webp = await sharp(Buffer.from(fallbackSvg)).webp({ quality: 90 }).toBuffer();
+        width = 1600;
+        height = 1066;
       }
 
       const id = randomUUID();
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
-      const r2Key = `photos/${parsed.data.event || 'all'}/${id}/display.webp`;
-      const r2Url = await uploadToR2(r2Key, webp, 'image/webp');
+      const previewKey = `photos/${parsed.data.event || 'all'}/${id}/display.webp`;
+      const previewUrl = await uploadPreview(previewKey, webp, 'image/webp');
 
       let eventId: string | null = null;
-      let driveFolderId: string | null = null;
+      const driveFolderId = resolveDriveFolderId(parsed.data.event);
 
       if (supabase && parsed.data.event) {
         const { data: event } = await supabase
@@ -71,7 +82,7 @@ export async function POST(request: NextRequest) {
         eventId = event?.id || null;
       }
 
-      const driveFileId = await uploadToDrive(safeName, file.type || 'application/octet-stream', source, driveFolderId || undefined);
+      const driveFileId = await uploadToDrive(safeName, file.type || 'application/octet-stream', source, driveFolderId);
 
       const photo = {
         id,
@@ -81,12 +92,12 @@ export async function POST(request: NextRequest) {
         original_name: file.name,
         mime_type: file.type || 'application/octet-stream',
         byte_size: file.size,
-        width: metadata.width || null,
-        height: metadata.height || null,
-        r2_key: r2Key,
-        r2_public_url: r2Url || `/api/demo-photo/${id}`,
+        width,
+        height,
+        preview_key: previewKey,
+        preview_url: previewUrl,
         drive_file_id: driveFileId,
-        drive_folder_id: driveFolderId,
+        drive_folder_id: driveFolderId || null,
         status: 'published',
         reaction_count: 0,
         upload_id: uploadId,

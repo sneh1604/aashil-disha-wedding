@@ -17,8 +17,8 @@ export type Photo = {
   byte_size: number | null;
   width: number | null;
   height: number | null;
-  r2_key: string;
-  r2_public_url: string;
+  preview_key: string;
+  preview_url: string;
   drive_file_id: string | null;
   status: PhotoStatus;
   reaction_count: number;

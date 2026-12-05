@@ -84,7 +84,7 @@ export default function GalleryPage() {
 function PhotoCard({ photo, compact = false }: { photo: Photo; compact?: boolean }) {
   return (
     <article className={`photo-card wedding-card overflow-hidden ${compact ? 'rounded-xl' : 'rounded-[20px]'}`}>
-      <img src={photo.r2_public_url} alt={photo.wish || `Photo shared by ${photo.uploader_name || 'a guest'}`} className={`w-full object-cover ${compact ? 'aspect-square' : ''}`} loading="lazy" />
+      <img src={photo.preview_url} alt={photo.wish || `Photo shared by ${photo.uploader_name || 'a guest'}`} className={`w-full object-cover ${compact ? 'aspect-square' : ''}`} loading="lazy" />
       {!compact && (photo.wish || photo.uploader_name) && (
         <div className="px-4 py-3">
           {photo.wish && <p className="font-heading text-[15px] italic text-[var(--ink)]">“{photo.wish}”</p>}

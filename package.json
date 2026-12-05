@@ -6,10 +6,13 @@
     "dev": "node .\\node_modules\\next\\dist\\bin\\next dev",
     "build": "node .\\node_modules\\next\\dist\\bin\\next build",
     "start": "node .\\node_modules\\next\\dist\\bin\\next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "drive:auth": "node --env-file=.env.local scripts/google-drive-oauth.js auth",
+    "drive:exchange": "node --env-file=.env.local scripts/google-drive-oauth.js exchange",
+    "drive:verify": "node --env-file=.env.local scripts/google-drive-verify.js",
+    "drive:folders": "node --env-file=.env.local scripts/google-drive-event-folders.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1179.0",
     "@supabase/supabase-js": "^2.119.2",
     "browser-image-compression": "^2.0.2",
     "googleapis": "^190.0.0",

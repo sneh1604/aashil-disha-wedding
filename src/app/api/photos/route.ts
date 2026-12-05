@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   let query = supabase
     .from('photos')
-    .select('id,event_id,uploader_name,wish,original_name,mime_type,byte_size,width,height,r2_public_url,status,reaction_count,created_at')
+    .select('id,event_id,uploader_name,wish,original_name,mime_type,byte_size,width,height,preview_url,status,reaction_count,created_at')
     .eq('status', 'published')
     .order('created_at', { ascending: false })
     .limit(limit);

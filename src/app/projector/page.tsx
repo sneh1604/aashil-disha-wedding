@@ -42,7 +42,7 @@ export default function ProjectorPage() {
     <main className="relative h-dvh w-full overflow-hidden bg-[#24151b] text-white">
       {photo ? (
         <>
-          <img key={photo.id} src={photo.r2_public_url} alt="Wedding memory" className="absolute inset-0 h-full w-full object-contain animate-[fadeIn_.8s_ease]" />
+          <img key={photo.id} src={photo.preview_url} alt="Wedding memory" className="absolute inset-0 h-full w-full object-contain animate-[fadeIn_.8s_ease]" />
           <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/75 to-transparent" />
           {(photo.wish || photo.uploader_name) && (
             <div className="absolute bottom-10 left-1/2 w-[92%] max-w-3xl -translate-x-1/2 text-center">
